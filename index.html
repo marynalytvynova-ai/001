@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Football Card Selector</title>
+  <style>
+    :root {
+      --grass-1: #4bb33f;
+      --grass-2: #419d36;
+      --line: rgba(255,255,255,0.9);
+      --text: #fff;
+      --shadow: 0 18px 40px rgba(0,0,0,0.28);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        linear-gradient(rgba(8,24,8,0.22), rgba(8,24,8,0.38)),
+        repeating-linear-gradient(90deg, var(--grass-1) 0 110px, var(--grass-2) 110px 220px);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at center, transparent 0 16%, rgba(255,255,255,0.11) 16.2% 16.6%, transparent 16.8%),
+        linear-gradient(rgba(255,255,255,0.12), rgba(255,255,255,0.12)) center/2px 100% no-repeat,
+        linear-gradient(rgba(255,255,255,0.12), rgba(255,255,255,0.12)) top/100% 3px no-repeat,
+        linear-gradient(rgba(255,255,255,0.12), rgba(255,255,255,0.12)) bottom/100% 3px no-repeat;
+      filter: blur(1px);
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      line-height: 1.05;
+    }
+
+    .stage {
+      height: min(82vh, 900px);
+      min-height: 700px;
+      border-radius: 34px;
+      background: rgba(4, 35, 10, 0.18);
+      border: 1px solid rgba(255,255,255,0.12);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(5px);
+      position: relative;
+      overflow: hidden;
+      padding: 22px;
+    }
+
+    .screen {
+      display: none;
+      height: 100%;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .screen.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(260px, 1fr));
+      gap: 22px;
+      align-items: start;
+      height: 100%;
+      overflow-y: auto;
+      padding: 6px 8px 26px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.3) transparent;
+    }
+
+    .cards-grid::-webkit-scrollbar { width: 10px; }
+    .cards-grid::-webkit-scrollbar-thumb {
+      background: rgba(255,255,255,0.28);
+      border-radius: 999px;
+    }
+
+    .flip-card {
+      perspective: 1200px;
+      height: 360px;
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.8s ease;
+      transform-style: preserve-3d;
+    }
+
+    .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+
+    .flip-side {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 30px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      border: 2px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08);
+    }
+
+    .card-front {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .card-front img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-back {
+      transform: rotateY(180deg);
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(9,42,12,0.95), rgba(7,26,10,0.94));
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .card-back h3 {
+      text-align: center;
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .uniform-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+
+    .uniform-option {
+      border-radius: 20px;
+      border: 3px solid transparent;
+      background: rgba(255,255,255,0.08);
+      padding: 12px 10px;
+      cursor: pointer;
+      transition: 0.2s ease;
+      text-align: center;
+    }
+
+    .uniform-option.active {
+      border-color: #b7ff63;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.18);
+    }
+
+    .shirt {
+      width: 66px;
+      height: 72px;
+      margin: 0 auto 8px;
+      clip-path: polygon(18% 0, 34% 0, 40% 9%, 60% 9%, 66% 0, 82% 0, 100% 18%, 86% 33%, 84% 100%, 16% 100%, 14% 33%, 0 18%);
+      border: 2px solid rgba(255,255,255,0.25);
+      position: relative;
+    }
+
+    .shirt::after {
+      content: "10";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: rgba(255,255,255,0.92);
+      font-size: 20px;
+    }
+
+    .uniform-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: rgba(255,255,255,0.92);
+    }
+
+    .pitch-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      padding: 10px 0;
+    }
+
+    .pitch {
+      position: relative;
+      width: min(760px, 100%);
+      aspect-ratio: 16 / 10;
+      border-radius: 32px;
+      overflow: hidden;
+      border: 4px solid rgba(255,255,255,0.45);
+      background: repeating-linear-gradient(90deg, #19a03d 0 90px, #159239 90px 180px);
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.08), var(--shadow);
+    }
+
+    .pitch::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(var(--line), var(--line)) center/2px 100% no-repeat,
+        radial-gradient(circle at center, transparent 0 12%, var(--line) 12.2% 12.8%, transparent 13%) center/100% 100% no-repeat,
+        linear-gradient(var(--line), var(--line)) top/100% 3px no-repeat,
+        linear-gradient(var(--line), var(--line)) bottom/100% 3px no-repeat,
+        linear-gradient(var(--line), var(--line)) left/3px 100% no-repeat,
+        linear-gradient(var(--line), var(--line)) right/3px 100% no-repeat;
+      pointer-events: none;
+    }
+
+    .penalty {
+      position: absolute;
+      top: 20%;
+      width: 16%;
+      height: 60%;
+      border: 3px solid var(--line);
+    }
+
+    .penalty.left { left: 0; border-left: none; }
+    .penalty.right { right: 0; border-right: none; }
+
+    .small-penalty {
+      position: absolute;
+      top: 34%;
+      width: 7%;
+      height: 32%;
+      border: 3px solid var(--line);
+    }
+
+    .small-penalty.left { left: 0; border-left: none; }
+    .small-penalty.right { right: 0; border-right: none; }
+
+    .position-dot {
+      position: absolute;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 3px solid rgba(255,255,255,0.92);
+      background: rgba(255,255,255,0.22);
+      transform: translate(-50%, -50%);
+      cursor: pointer;
+      transition: 0.2s ease;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.18);
+    }
+
+    .position-dot:hover { transform: translate(-50%, -50%) scale(1.12); }
+
+    .position-dot.active {
+      width: 54px;
+      height: 54px;
+      background: rgba(199,255,97,0.34);
+      border-color: #d8ff9a;
+      box-shadow: 0 0 0 10px rgba(199,255,97,0.12);
+    }
+
+    .overlay-success {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 26, 8, 0.78);
+      z-index: 20;
+      overflow: hidden;
+    }
+
+    .overlay-success.show {
+      display: flex;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .checkmark {
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: #c8ff6b;
+      color: #14320f;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 100px;
+      font-weight: 900;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.24);
+      transform: scale(0.85);
+      animation: popIn 0.5s ease forwards;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      80% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .confetti {
+      position: absolute;
+      width: 12px;
+      height: 22px;
+      top: -30px;
+      opacity: 0.95;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(110vh) rotate(720deg);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 700px) {
+      body { padding: 12px; }
+      .stage { padding: 14px; height: 84vh; min-height: 720px; }
+      .cards-grid { grid-template-columns: 1fr 1fr; gap: 14px; }
+      .flip-card { height: 290px; }
+      .card-back h3 { font-size: 1rem; }
+    }
+
+    @media (max-width: 520px) {
+      .cards-grid { grid-template-columns: 1fr 1fr; }
+      .flip-card { height: 250px; }
+      .uniform-grid { gap: 10px; }
+      .shirt { width: 54px; height: 60px; }
+      .uniform-name { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero">
+      <h1>Select Card</h1>
+    </section>
+
+    <main class="stage">
+      <section class="screen active" id="cardsScreen">
+        <div class="cards-grid" id="cardsGrid">
+          <div class="flip-card" data-card="Card 1">
+            <div class="flip-inner">
+              <div class="flip-side card-front"><img src="https://i.ibb.co/G4YwYxdV/Chat-GPT-Image-22-2026-21-31-58.png" alt="Card 1" /></div>
+              <div class="flip-side card-back">
+                <h3>Select Uniform</h3>
+                <div class="uniform-grid">
+                  <button class="uniform-option" data-color="Green" type="button"><div class="shirt" style="background:#18a83e;"></div><div class="uniform-name">Green</div></button>
+                  <button class="uniform-option" data-color="Black" type="button"><div class="shirt" style="background:#161616;"></div><div class="uniform-name">Black</div></button>
+                  <button class="uniform-option" data-color="Blue" type="button"><div class="shirt" style="background:#175ee9;"></div><div class="uniform-name">Blue</div></button>
+                  <button class="uniform-option" data-color="Red" type="button"><div class="shirt" style="background:#d81d1d;"></div><div class="uniform-name">Red</div></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" data-card="Card 2">
+            <div class="flip-inner">
+              <div class="flip-side card-front"><img src="https://i.ibb.co/D6JrVk3/Chat-GPT-Image-22-2026-21-32-03.png" alt="Card 2" /></div>
+              <div class="flip-side card-back">
+                <h3>Select Uniform</h3>
+                <div class="uniform-grid">
+                  <button class="uniform-option" data-color="Green" type="button"><div class="shirt" style="background:#18a83e;"></div><div class="uniform-name">Green</div></button>
+                  <button class="uniform-option" data-color="Black" type="button"><div class="shirt" style="background:#161616;"></div><div class="uniform-name">Black</div></button>
+                  <button class="uniform-option" data-color="Blue" type="button"><div class="shirt" style="background:#175ee9;"></div><div class="uniform-name">Blue</div></button>
+                  <button class="uniform-option" data-color="Red" type="button"><div class="shirt" style="background:#d81d1d;"></div><div class="uniform-name">Red</div></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" data-card="Card 3">
+            <div class="flip-inner">
+              <div class="flip-side card-front"><img src="https://i.ibb.co/LKZdmsB/Chat-GPT-Image-22-2026-21-32-06.png" alt="Card 3" /></div>
+              <div class="flip-side card-back">
+                <h3>Select Uniform</h3>
+                <div class="uniform-grid">
+                  <button class="uniform-option" data-color="Green" type="button"><div class="shirt" style="background:#18a83e;"></div><div class="uniform-name">Green</div></button>
+                  <button class="uniform-option" data-color="Black" type="button"><div class="shirt" style="background:#161616;"></div><div class="uniform-name">Black</div></button>
+                  <button class="uniform-option" data-color="Blue" type="button"><div class="shirt" style="background:#175ee9;"></div><div class="uniform-name">Blue</div></button>
+                  <button class="uniform-option" data-color="Red" type="button"><div class="shirt" style="background:#d81d1d;"></div><div class="uniform-name">Red</div></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" data-card="Card 4">
+            <div class="flip-inner">
+              <div class="flip-side card-front"><img src="https://i.ibb.co/KpxzdkRt/Chat-GPT-Image-22-2026-21-32-10.png" alt="Card 4" /></div>
+              <div class="flip-side card-back">
+                <h3>Select Uniform</h3>
+                <div class="uniform-grid">
+                  <button class="uniform-option" data-color="Green" type="button"><div class="shirt" style="background:#18a83e;"></div><div class="uniform-name">Green</div></button>
+                  <button class="uniform-option" data-color="Black" type="button"><div class="shirt" style="background:#161616;"></div><div class="uniform-name">Black</div></button>
+                  <button class="uniform-option" data-color="Blue" type="button"><div class="shirt" style="background:#175ee9;"></div><div class="uniform-name">Blue</div></button>
+                  <button class="uniform-option" data-color="Red" type="button"><div class="shirt" style="background:#d81d1d;"></div><div class="uniform-name">Red</div></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" data-card="Card 5">
+            <div class="flip-inner">
+              <div class="flip-side card-front"><img src="https://i.ibb.co/N6FSFFjk/Chat-GPT-Image-22-2026-21-32-14.png" alt="Card 5" /></div>
+              <div class="flip-side card-back">
+                <h3>Select Uniform</h3>
+                <div class="uniform-grid">
+                  <button class="uniform-option" data-color="Green" type="button"><div class="shirt" style="background:#18a83e;"></div><div class="uniform-name">Green</div></button>
+                  <button class="uniform-option" data-color="Black" type="button"><div class="shirt" style="background:#161616;"></div><div class="uniform-name">Black</div></button>
+                  <button class="uniform-option" data-color="Blue" type="button"><div class="shirt" style="background:#175ee9;"></div><div class="uniform-name">Blue</div></button>
+                  <button class="uniform-option" data-color="Red" type="button"><div class="shirt" style="background:#d81d1d;"></div><div class="uniform-name">Red</div></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" data-card="Card 6">
+            <div class="flip-inner">
+              <div class="flip-side card-front"><img src="https://i.ibb.co/Pzrtb9G7/Chat-GPT-Image-22-2026-21-33-02.png" alt="Card 6" /></div>
+              <div class="flip-side card-back">
+                <h3>Select Uniform</h3>
+                <div class="uniform-grid">
+                  <button class="uniform-option" data-color="Green" type="button"><div class="shirt" style="background:#18a83e;"></div><div class="uniform-name">Green</div></button>
+                  <button class="uniform-option" data-color="Black" type="button"><div class="shirt" style="background:#161616;"></div><div class="uniform-name">Black</div></button>
+                  <button class="uniform-option" data-color="Blue" type="button"><div class="shirt" style="background:#175ee9;"></div><div class="uniform-name">Blue</div></button>
+                  <button class="uniform-option" data-color="Red" type="button"><div class="shirt" style="background:#d81d1d;"></div><div class="uniform-name">Red</div></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flip-card" data-card="Card 7">
+            <div class="flip-inner">
+              <div class="flip-side card-front"><img src="https://i.ibb.co/G4YwYxdV/Chat-GPT-Image-22-2026-21-31-58.png" alt="Card 7" /></div>
+              <div class="flip-side card-back">
+                <h3>Select Uniform</h3>
+                <div class="uniform-grid">
+                  <button class="uniform-option" data-color="Green" type="button"><div class="shirt" style="background:#18a83e;"></div><div class="uniform-name">Green</div></button>
+                  <button class="uniform-option" data-color="Black" type="button"><div class="shirt" style="background:#161616;"></div><div class="uniform-name">Black</div></button>
+                  <button class="uniform-option" data-color="Blue" type="button"><div class="shirt" style="background:#175ee9;"></div><div class="uniform-name">Blue</div></button>
+                  <button class="uniform-option" data-color="Red" type="button"><div class="shirt" style="background:#d81d1d;"></div><div class="uniform-name">Red</div></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen" id="pitchScreen">
+        <div class="pitch-wrap">
+          <div class="pitch">
+            <div class="penalty left"></div>
+            <div class="penalty right"></div>
+            <div class="small-penalty left"></div>
+            <div class="small-penalty right"></div>
+
+            <button class="position-dot" data-position="Goalkeeper" style="left:8%; top:50%;" type="button"></button>
+            <button class="position-dot" data-position="Left Back" style="left:24%; top:22%;" type="button"></button>
+            <button class="position-dot" data-position="Center Back" style="left:26%; top:40%;" type="button"></button>
+            <button class="position-dot" data-position="Center Back" style="left:26%; top:60%;" type="button"></button>
+            <button class="position-dot" data-position="Right Back" style="left:24%; top:78%;" type="button"></button>
+            <button class="position-dot" data-position="Left Midfielder" style="left:44%; top:24%;" type="button"></button>
+            <button class="position-dot" data-position="Central Midfielder" style="left:50%; top:50%;" type="button"></button>
+            <button class="position-dot" data-position="Right Midfielder" style="left:44%; top:76%;" type="button"></button>
+            <button class="position-dot" data-position="Attacking Midfielder" style="left:64%; top:50%;" type="button"></button>
+            <button class="position-dot" data-position="Left Wing" style="left:80%; top:24%;" type="button"></button>
+            <button class="position-dot" data-position="Striker" style="left:86%; top:50%;" type="button"></button>
+            <button class="position-dot" data-position="Right Wing" style="left:80%; top:76%;" type="button"></button>
+          </div>
+        </div>
+      </section>
+
+      <div class="overlay-success" id="successOverlay">
+        <div class="checkmark">✓</div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const flipCards = [...document.querySelectorAll('.flip-card')];
+    const cardsScreen = document.getElementById('cardsScreen');
+    const pitchScreen = document.getElementById('pitchScreen');
+    const successOverlay = document.getElementById('successOverlay');
+    const positionDots = [...document.querySelectorAll('.position-dot')];
+
+    let selectedCard = null;
+    let selectedUniform = null;
+
+    function showPitchScreen() {
+      cardsScreen.classList.remove('active');
+      pitchScreen.classList.add('active');
+    }
+
+    flipCards.forEach(card => {
+      const front = card.querySelector('.card-front');
+      const uniformOptions = [...card.querySelectorAll('.uniform-option')];
+
+      front.addEventListener('click', () => {
+        flipCards.forEach(other => {
+          if (other !== card) {
+            other.classList.remove('flipped');
+            other.querySelectorAll('.uniform-option').forEach(opt => opt.classList.remove('active'));
+          }
+        });
+        card.classList.toggle('flipped');
+        selectedCard = card.dataset.card;
+      });
+
+      uniformOptions.forEach(option => {
+        option.addEventListener('click', () => {
+          uniformOptions.forEach(item => item.classList.remove('active'));
+          option.classList.add('active');
+          selectedCard = card.dataset.card;
+          selectedUniform = option.dataset.color;
+          setTimeout(() => {
+            showPitchScreen();
+          }, 220);
+        });
+      });
+    });
+
+    positionDots.forEach(dot => {
+      dot.addEventListener('click', () => {
+        positionDots.forEach(item => item.classList.remove('active'));
+        dot.classList.add('active');
+        successOverlay.classList.add('show');
+        launchConfetti();
+      });
+    });
+
+    function launchConfetti() {
+      const colors = ['#ffdd57', '#ff4d6d', '#4cc9f0', '#9ef01a', '#ffffff', '#ff8fab'];
+      for (let i = 0; i < 140; i++) {
+        const piece = document.createElement('span');
+        piece.className = 'confetti';
+        piece.style.left = Math.random() * 100 + '%';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (2.6 + Math.random() * 2.4) + 's';
+        piece.style.animationDelay = (Math.random() * 0.6) + 's';
+        piece.style.transform = `translateY(0) rotate(${Math.random() * 180}deg)`;
+        piece.style.borderRadius = Math.random() > 0.5 ? '2px' : '999px';
+        successOverlay.appendChild(piece);
+        setTimeout(() => piece.remove(), 5500);
+      }
+    }
+  </script>
+</body>
+</html>
